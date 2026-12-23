@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fish and chip card</title>
+<meta name="claude:search" content="A loyalty stamp card for the Fias fish and chip shop. Scanning a QR code adds a stamp, and a full card earns free chips.">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:light;--sea:#0d3b66;--paper:#fffaf0;--ink:#0d3b66;--gold:#ffc43d;--red:#d7362f;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--sea:#061c31;--paper:#12304d;--ink:#fff3d6}}
+:root[data-theme="dark"]{color-scheme:dark;--sea:#061c31;--paper:#12304d;--ink:#fff3d6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sea);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+main{max-width:400px;margin:0 auto;padding:28px 18px}
+.card{background:var(--paper);border-radius:22px;overflow:hidden;text-align:center}
+.awning{height:44px;background:repeating-linear-gradient(90deg,var(--red) 0 40px,#fff 40px 80px);-webkit-mask:radial-gradient(20px at 50% 24px,#000 98%,#0000) 0 0/40px 100% repeat-x,linear-gradient(#000 0 0) top/100% 24px no-repeat;mask:radial-gradient(20px at 50% 24px,#000 98%,#0000) 0 0/40px 100% repeat-x,linear-gradient(#000 0 0) top/100% 24px no-repeat}
+h1{font:400 4.2rem/1 'Lilita One',Impact,sans-serif;margin:14px 0 4px}
+p{margin:0 18px;font-weight:800}
+#grid{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;padding:24px 20px}
+.s{width:84px;height:84px;border-radius:50%;border:3px dashed currentColor;display:grid;place-items:center;font:2rem 'Lilita One',sans-serif;opacity:.45}
+.s.on{opacity:1;border:4px double var(--red);background:var(--gold);font-size:2.6rem;transform:rotate(-9deg)}
+.s.new{animation:thump .5s ease-out}
+@keyframes thump{from{transform:scale(2.2) rotate(15deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.s.new{animation:none}}
+#msg{background:var(--gold);color:#0d3b66;margin:0;padding:14px}
+details{color:#fff;margin-top:22px;text-align:center}
+summary{min-height:44px;cursor:pointer}
+input,button{font:800 1rem Nunito,sans-serif;width:100%;min-height:50px;border-radius:12px;border:0;padding:0 14px;margin-top:8px}
+input{background:#fff;color:#0d3b66}
+button{background:var(--gold);color:#0d3b66}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<div class="awning"></div>
+<h1 id="name"></h1>
+<p id="sub"></p>
+<div id="grid" aria-hidden="true"></div>
+<p id="msg" role="status"></p>
+</div>
+<details>
+<summary>Staff: give the reward</summary>
+<input id="code" type="password" inputmode="numeric" autocomplete="off" aria-label="Staff code" placeholder="Staff code">
+<button id="btn">Use reward</button>
+<div id="note" role="status"></div>
+</details>
+</main>
+<script>
+// CHANGE THESE for each shop
+const SHOP = "Fias";
+const VISITS = 5;
+const REWARD = "free chips";
+const CODE = "4827";
+const ONE_PER_DAY = true; // set to false while testing
+
+const $ = id => document.getElementById(id);
+const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
+let n = Math.min(VISITS, Math.max(0, Number(read("chips")) || 0));
+
+function draw(fresh) {
+  $("name").textContent = SHOP;
+  $("sub").textContent = n === VISITS ? "Card full! Show this to get " + REWARD + "." : n + " of " + VISITS + " visits to " + REWARD;
+  $("grid").innerHTML = Array.from({length: VISITS}, (_, i) =>
+    i < n ? '<div class="s on' + (fresh && i === n - 1 ? " new" : "") + '">🐟</div>'
+          : '<div class="s">' + (i === VISITS - 1 ? "🍟" : i + 1) + "</div>").join("");
+}
+
+function scan() {
+  if (location.hash !== "#stamp") { $("msg").textContent = "Scan the QR code at the counter for a stamp."; draw(); return; }
+  const today = new Date().toDateString();
+  let fresh = false;
+  if (n === VISITS) $("msg").textContent = "Your card is full. Ask staff for your reward!";
+  else if (ONE_PER_DAY && read("chips-day") === today) $("msg").textContent = "You’ve already got today’s stamp.";
+  else {
+    n++;
+    fresh = write("chips", n) && write("chips-day", today);
+    $("msg").textContent = fresh ? "Stamped! Thanks for coming in." : "This phone can’t save stamps.";
+  }
+  draw(fresh);
+}
+
+$("btn").onclick = () => {
+  if ($("code").value !== CODE) { $("note").textContent = "Wrong code."; return; }
+  if (n < VISITS) { $("note").textContent = "This card isn’t full yet."; return; }
+  n = 0;
+  write("chips", 0);
+  $("code").value = "";
+  $("note").textContent = "Reward used. New card started.";
+  $("msg").textContent = "Enjoy!";
+  draw();
+};
+addEventListener("hashchange", scan);
+scan();
+</script>
+</body>
+</html>
