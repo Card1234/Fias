@@ -64,7 +64,7 @@ function draw(fresh) {
   $("name").textContent = SHOP;
   $("sub").textContent = n === VISITS ? "Card full! Show this to get " + REWARD + "." : n + " of " + VISITS + " visits to " + REWARD;
   $("grid").innerHTML = Array.from({length: VISITS}, (_, i) =>
-    i < n ? '<div class="s on' + (fresh && i === n - 1 ? " new" : "") + '">🐟</div>'
+    i < n ? '<div class="s on' + (fresh && i === n - 1 ? " new" : "") + '">🍟</div>'
           : '<div class="s">' + (i === VISITS - 1 ? "🍟" : i + 1) + "</div>").join("");
 }
 
